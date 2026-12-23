@@ -69,6 +69,9 @@ button,.btn,.chip{user-select:none;-webkit-user-select:none}
 .num{white-space:nowrap}
 
 /* dawn: the book's light filling the page as you scroll */
+#dust{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main,footer,.cline{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){#dust{display:none}}
 #dawn{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;
   will-change:opacity;
   background:radial-gradient(ellipse 16% 95% at 50% 104%,rgba(255,214,150,.20) 0%,rgba(255,214,150,.17) 14%,rgba(255,214,150,.11) 32%,rgba(255,214,150,.05) 52%,rgba(255,214,150,.015) 68%,transparent 80%),
@@ -507,6 +510,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 calc(30px + env(safe-area
   </defs>
 </svg>
 <div id="dawn" aria-hidden="true"></div>
+<canvas id="dust" aria-hidden="true"></canvas>
 
 <header id="hdr">
   <div class="wrap nav">
@@ -853,6 +857,59 @@ addEventListener('resize',glideAll);if(document.fonts&&document.fonts.ready)docu
 /* arrow relay on buttons that take you somewhere */
 const ARW='<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 $$('#heroDonate, .hrow a.btn, .teachcta a.btn, .tease a.btn, .event a.btn').forEach(a=>a.insertAdjacentHTML('beforeend','<span class="arw" aria-hidden="true">'+ARW+ARW+'</span>'));
+
+/* ===== Gold dust: a wobbling stream that pours out of the book and snakes down the page as you scroll ===== */
+(function(){
+  const cv=$('#dust');if(!cv||reduce||!cv.getContext)return;
+  const cx=cv.getContext('2d');let W=0,H=0,dpr=1,src={x:0,y:0},reach=0,headY=0,lastSY=scrollY,vel=0,t0=performance.now(),running=true;
+  const small=()=>innerWidth<700;
+  let P=[];
+  function size(){dpr=Math.min(devicePixelRatio||1,small()?1.5:1.75);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+    const n=small()?220:420;while(P.length<n)P.push(mk(true));P.length=n}
+  /* where the stream starts: the gutter of the open book on this page */
+  function source(){const b=document.querySelector('.page.on .book svg, .page.on .shelf svg');if(!b){src={x:W/2,y:scrollY+120};return}
+    const r=b.getBoundingClientRect();src={x:r.left+r.width/2,y:r.top+scrollY+r.height*.42}}
+  /* the snake: x at page height y, with a slow wobble over time */
+  function px(y,t){const d=Math.max(0,y-src.y),A=Math.min(W*(small()?.3:.34),440)*Math.min(1,d/520);
+    return src.x+A*Math.sin(d*.0042+t*.55)+A*.28*Math.sin(d*.011-t*1.3)}
+  function mk(rand){const lo=Math.max(src.y,scrollY-80),hi=Math.max(lo+1,Math.min(headY,scrollY+H+80));
+    return{y:rand?lo+Math.random()*(hi-lo):lo-Math.random()*40,o:(Math.random()+Math.random()+Math.random()-1.5)*(small()?14:20),
+      r:Math.random()<.12?1.6+Math.random()*1.4:.5+Math.random()*1.1,v:28+Math.random()*60,ph:Math.random()*6.28,tw:1.5+Math.random()*3,hue:Math.random()}}
+  function frame(now){if(!running)return;const t=(now-t0)/1000;
+    const sy=scrollY;vel+=((sy-lastSY)-vel)*.2;lastSY=sy;
+    reach=Math.max(reach,sy+H*.86);headY+=(reach-headY)*.06;
+    cx.clearRect(0,0,W,H);
+    const top=Math.max(src.y,sy-40),bot=Math.min(headY,sy+H+40);
+    if(bot>top){
+      /* faint ribbon so the dust reads as one stream */
+      cx.globalCompositeOperation='lighter';cx.beginPath();
+      for(let y=top;y<=bot;y+=8){const x=px(y,t);y===top?cx.moveTo(x,y-sy):cx.lineTo(x,y-sy)}
+      cx.strokeStyle='rgba(246,160,58,.10)';cx.lineWidth=small()?10:16;cx.stroke();
+      cx.strokeStyle='rgba(255,207,135,.16)';cx.lineWidth=1.2;cx.stroke();
+      /* the dust */
+      const dt=1/60,boost=Math.max(0,vel)*.9;
+      for(const p of P){p.y+=(p.v+boost)*dt;
+        if(p.y>headY+30||p.y<sy-100||p.y>sy+H+100){Object.assign(p,mk(true));p.fade=0;continue}
+        if(Math.random()<.012){Object.assign(p,mk(true));p.fade=0}
+        p.fade=Math.min(1,(p.fade??1)+.04);
+        const nearHead=Math.max(0,1-(headY-p.y)/260),spread=1+nearHead*2.4;
+        const x=px(p.y,t)+p.o*spread+Math.sin(t*2+p.ph)*3,y=p.y-sy;
+        const a=p.fade*(.35+.65*Math.abs(Math.sin(t*p.tw+p.ph)))*(p.y>headY?Math.max(0,1-(p.y-headY)/30):1);
+        cx.fillStyle=p.hue<.6?`rgba(255,207,135,${a*.85})`:`rgba(246,160,58,${a*.75})`;
+        cx.beginPath();cx.arc(x,y,p.r*(1+nearHead*.5),0,6.283);cx.fill()}
+      /* glow at the head of the stream */
+      const hy=headY-sy;if(hy>-60&&hy<H+60){const hx=px(headY,t),g=cx.createRadialGradient(hx,hy,0,hx,hy,small()?60:90);
+        g.addColorStop(0,'rgba(255,207,135,.28)');g.addColorStop(.35,'rgba(246,160,58,.12)');g.addColorStop(1,'rgba(246,160,58,0)');
+        cx.fillStyle=g;cx.fillRect(hx-100,hy-100,200,200)}
+      cx.globalCompositeOperation='source-over'}
+    requestAnimationFrame(frame)}
+  function reset(){source();reach=scrollY+H*.86;headY=Math.max(src.y,scrollY);P.forEach((p,i)=>Object.assign(p,mk(true)))}
+  addEventListener('resize',()=>{size();source()});
+  addEventListener('hashchange',()=>setTimeout(reset,60));
+  document.addEventListener('visibilitychange',()=>{running=!document.hidden;if(running){t0=performance.now()-((performance.now()-t0));requestAnimationFrame(frame)}});
+  size();setTimeout(()=>{reset();requestAnimationFrame(frame)},400);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(source);
+})();
 /* ===== Router ===== */
 const pages=['home','journey','team','donate','merch'];let cur=null,pendingTo=null;let trail=[];const pageNames={home:'Home',journey:'Our journey',team:'Team',donate:'Donate',merch:'Hoodies'};
 function route(){const h=location.hash.slice(1);const p=pages.includes(h)?h:'home';
