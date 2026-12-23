@@ -147,8 +147,25 @@ header.solid{background:rgba(6,11,25,.92);backdrop-filter:blur(10px);-webkit-bac
 
 /* pages + reveal (content stays visible if JS never runs) */
 .page{display:none}
-.page.on{display:block;animation:pagein .26s var(--ease)}
-@keyframes pagein{from{opacity:0}to{opacity:1}}
+.page.on{display:block}
+/* page transitions: the page dims into a line of light, the next one rises out of it */
+.page.leaving{opacity:0;transform:translateY(-14px) scale(.985);filter:blur(8px);transition:opacity .26s cubic-bezier(.5,0,.75,0),transform .26s cubic-bezier(.5,0,.75,0),filter .26s;pointer-events:none}
+.page.enter>*{animation:rise .72s cubic-bezier(.16,1,.3,1) both}
+.page.enter>*:nth-child(2){animation-delay:.08s}
+.page.enter>*:nth-child(3){animation-delay:.16s}
+.page.enter>*:nth-child(n+4){animation-delay:.22s}
+.page.enter .phead .ptitle{animation:titlein .8s cubic-bezier(.16,1,.3,1) .04s both}
+.page.enter .phead .back{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes titlein{from{opacity:0;transform:translateY(.4em);letter-spacing:.02em}to{opacity:1;transform:none}}
+#veil{position:fixed;inset:0;z-index:45;pointer-events:none}
+#veil::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 38% at 50% 50%,rgba(246,160,58,.16),rgba(246,160,58,0) 70%);opacity:0;transition:opacity .3s}
+#veil i{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,rgba(255,207,135,0),#ffcf87 30%,#fff3dc 50%,#ffcf87 70%,rgba(255,207,135,0));box-shadow:0 0 18px 2px rgba(246,160,58,.55),0 0 60px 6px rgba(246,160,58,.25);transform:scaleX(0);opacity:0}
+#veil.go::before{opacity:1}
+#veil.go i{transform:scaleX(1);opacity:1;transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .12s}
+#veil.out::before{opacity:0;transition:opacity .7s}
+#veil.out i{transform:scaleX(1.1) scaleY(18);opacity:0;transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .55s cubic-bezier(.4,0,.2,1)}
+@media(prefers-reduced-motion:reduce){#veil{display:none}.page.leaving{filter:none;transform:none}}
 /* sections sit still: the book light is the page's one entrance */
 
 /* interior header: a small book on a lit shelf line, its light behind the title */
@@ -511,6 +528,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 calc(30px + env(safe-area
 </svg>
 <div id="dawn" aria-hidden="true"></div>
 <canvas id="dust" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"><i></i></div>
 
 <header id="hdr">
   <div class="wrap nav">
@@ -886,7 +904,7 @@ $$('#heroDonate, .hrow a.btn, .teachcta a.btn, .tease a.btn, .event a.btn').forE
         if(p.y>headY+30||p.y<sy-100||p.y>sy+H+100){Object.assign(p,mk(true));p.fade=0;continue}
         if(Math.random()<.012){Object.assign(p,mk(true));p.fade=0}
         p.fade=Math.min(1,(p.fade??1)+.04);
-        const nearHead=Math.max(0,1-(headY-p.y)/260),spread=1+nearHead*2.4;
+        const grown=Math.min(1,(headY-src.y)/360),nearHead=Math.max(0,1-(headY-p.y)/260)*grown,spread=(.25+.75*Math.min(1,(p.y-src.y)/220))*(1+nearHead*2.4);
         const x=px(p.y,t)+p.o*spread+Math.sin(t*2+p.ph)*3,y=p.y-sy;
         const a=p.fade*(.35+.65*Math.abs(Math.sin(t*p.tw+p.ph)))*(p.y>headY?Math.max(0,1-(p.y-headY)/30):1);
         cx.fillStyle=p.hue<.6?`rgba(255,207,135,${a*.85})`:`rgba(246,160,58,${a*.75})`;
@@ -899,7 +917,7 @@ $$('#heroDonate, .hrow a.btn, .teachcta a.btn, .tease a.btn, .event a.btn').forE
     requestAnimationFrame(frame)}
   function reset(){source();reach=scrollY+H*.86;headY=Math.max(src.y,scrollY);P.forEach((p,i)=>Object.assign(p,mk(true)))}
   addEventListener('resize',()=>{size();source()});
-  addEventListener('hashchange',()=>setTimeout(reset,60));
+  addEventListener('pagechange',()=>requestAnimationFrame(reset));
   document.addEventListener('visibilitychange',()=>{running=!document.hidden;if(running){t0=performance.now()-((performance.now()-t0));requestAnimationFrame(frame)}});
   size();setTimeout(()=>{reset();requestAnimationFrame(frame)},400);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(source);
@@ -908,13 +926,24 @@ $$('#heroDonate, .hrow a.btn, .teachcta a.btn, .tease a.btn, .event a.btn').forE
 const pages=['home','journey','team','donate','merch'];let cur=null,pendingTo=null;let trail=[];const pageNames={home:'Home',journey:'Our journey',team:'Team',donate:'Donate',merch:'Hoodies'};
 function route(){const h=location.hash.slice(1);const p=pages.includes(h)?h:'home';
   toggleMenu(false);openBag(false);
+  if(p===cur&&document.querySelector('.page.leaving')){clearTimeout(goT1);$$('.page').forEach(x=>x.classList.remove('leaving'));veil.classList.remove('go');$$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+p));glideAll();return}
   if(p===cur){if(pendingTo){const t=document.getElementById(pendingTo);pendingTo=null;if(t)t.scrollIntoView({behavior:reduce?'auto':'smooth'})}return}
+  if(cur&&!reduce){go(p);return}
+  commit(p)}
+let goT1,goT2;const veil=$('#veil');
+function go(p){clearTimeout(goT1);clearTimeout(goT2);
+  $$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+p));glideAll();
+  const old=$('.page.on');veil.classList.remove('out');void veil.offsetWidth;veil.classList.add('go');if(old)old.classList.add('leaving');
+  goT1=setTimeout(()=>{commit(p);const np=$('.page.on');np.classList.remove('enter');void np.offsetWidth;np.classList.add('enter');
+    veil.classList.remove('go');veil.classList.add('out');
+    goT2=setTimeout(()=>{np.classList.remove('enter');veil.classList.remove('out')},1000)},270)}
+function commit(p){$$('.page').forEach(s=>s.classList.remove('leaving','enter'));
   if(trail.length>1&&trail[trail.length-2]===p)trail.pop();else if(p==='home')trail=['home'];else trail.push(p);const from=trail[trail.length-2]||'home';cur=p;document.body.dataset.page=p;$$('.phead .back').forEach(b=>{b.setAttribute('href','#'+from);b.querySelector('span').textContent='Back to '+pageNames[from]});$$('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));
   $$('#links a').forEach(a=>{const on=a.getAttribute('href')==='#'+p;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   glideAll();
   const t=pendingTo&&document.getElementById(pendingTo);pendingTo=null;
   if(t)requestAnimationFrame(()=>t.scrollIntoView());else scrollTo({top:0,behavior:'instant'});
-  observe();onScroll()}
+  observe();onScroll();dispatchEvent(new Event('pagechange'))}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-to]');if(a){pendingTo=a.dataset.to;if(a.getAttribute('href')===location.hash)route()}});
 /* origin-aware menu: the panel grows from the button that opened it */
