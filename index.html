@@ -941,17 +941,18 @@ function bookAt(){const b=document.querySelector('.page.on .book svg, .page.on .
 function farR(x,y){return Math.ceil(Math.max(Math.hypot(x,y),Math.hypot(innerWidth-x,y),Math.hypot(x,innerHeight-y),Math.hypot(innerWidth-x,innerHeight-y)))+40}
 function setV(x,y,r){veil.style.setProperty('--x',x+'px');veil.style.setProperty('--y',y+'px');veil.style.setProperty('--r',r+'px')}
 let vRaf=0;
-function sweep(x,y,from,to,ms,done,out){cancelAnimationFrame(vRaf);veil.className='on';const t0=performance.now();
-  const ease=out?(t=>1-Math.pow(1-t,3)):(t=>t*t*(3-2*t));
-  (function f(now){const k=Math.min(1,(now-t0)/ms);setV(x,y,from+(to-from)*ease(k));if(k<1)vRaf=requestAnimationFrame(f);else done&&done()})(t0)}
+function sweep(x,y,from,to,ms,done,out,fx,fy){cancelAnimationFrame(vRaf);veil.className='on';const t0=performance.now();
+  const ease=out?(t=>1-Math.pow(1-t,3)):(t=>t*t*(3-2*t)),glide=t=>t*t*(3-2*t);if(fx==null){fx=x;fy=y}
+  (function f(now){const k=Math.min(1,(now-t0)/ms),g=glide(Math.min(1,k*1.25));setV(fx+(x-fx)*g,fy+(y-fy)*g,from+(to-from)*ease(k));if(k<1)vRaf=requestAnimationFrame(f);else done&&done()})(t0)}
 function go(p){clearTimeout(goT1);clearTimeout(goT2);
   $$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+p));glideAll();
   const old=$('.page.on'),o=bookAt();if(old)old.classList.add('leaving');
   sweep(o.x,o.y,0,farR(o.x,o.y)+90,380,()=>{
     commit(p);const np=$('.page.on');np.classList.remove('enter');void np.offsetWidth;np.classList.add('enter');
     const n=bookAt();
-    sweep(n.x,n.y,farR(n.x,n.y)+90,0,700,()=>{veil.className='';
-      if(n.el){n.el.classList.remove('lands');void n.el.getBoundingClientRect();n.el.classList.add('lands');setTimeout(()=>n.el.classList.remove('lands'),950)}},true);
+    const R=Math.max(farR(n.x,n.y),farR(o.x,o.y))+90;
+    sweep(n.x,n.y,R,0,760,()=>{veil.className='';
+      if(n.el){n.el.classList.remove('lands');void n.el.getBoundingClientRect();n.el.classList.add('lands');setTimeout(()=>n.el.classList.remove('lands'),950)}},true,o.x,o.y);
     goT2=setTimeout(()=>np.classList.remove('enter'),1000)})}
 function commit(p){$$('.page').forEach(s=>s.classList.remove('leaving','enter'));
   if(trail.length>1&&trail[trail.length-2]===p)trail.pop();else if(p==='home')trail=['home'];else trail.push(p);const from=trail[trail.length-2]||'home';cur=p;document.body.dataset.page=p;$$('.phead .back').forEach(b=>{b.setAttribute('href','#'+from);b.querySelector('span').textContent='Back to '+pageNames[from]});$$('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));
