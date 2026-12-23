@@ -146,8 +146,7 @@ header.solid{background:rgba(6,11,25,.92);backdrop-filter:blur(10px);-webkit-bac
 .page{display:none}
 .page.on{display:block;animation:pagein .26s var(--ease)}
 @keyframes pagein{from{opacity:0}to{opacity:1}}
-.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-.js .reveal.in{opacity:1;transform:none}
+/* sections sit still: the book light is the page's one entrance */
 
 /* interior header: a small book on a lit shelf line, its light behind the title */
 .phead{padding-top:calc(var(--hdr) + env(safe-area-inset-top,0px) + clamp(20px,4vw,64px));padding-bottom:clamp(30px,4vw,52px)}
@@ -903,7 +902,7 @@ addEventListener('resize',onScroll);
 let counted=false;
 const statFmt=(el,v)=>{const dec=+(el.dataset.dec||0),suf=el.dataset.suf||'';return(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-PK'))+suf};
 if(!reduce)$$('.stats .n').forEach(el=>{el.textContent=statFmt(el,0)});
-function countUp(){if(counted)return;counted=true;$$('.stats .n').forEach(el=>{const n=+el.dataset.n,exact=statFmt(el,n);if(reduce){el.textContent=exact;return}
+function countUp(){if(counted)return;counted=true;$$('.stats .n').forEach(el=>{const n=+el.dataset.n,exact=statFmt(el,n);el.textContent=exact;return;
   const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/1300),e=1-Math.pow(1-k,3);el.textContent=k<1?statFmt(el,n*e):exact;if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
 
 /* ===== Inflation calculator ===== */
