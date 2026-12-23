@@ -273,7 +273,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sun);background:none
 @media(max-width:480px){.stats li{grid-template-columns:minmax(0,6.6rem) minmax(0,1fr);gap:14px}}
 
 /* event */
-.event{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gutter);align-items:start}
+.event{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gutter);align-items:start;max-width:62ch}
 @media(max-width:860px){.event{grid-template-columns:1fr}}
 .when{font-size:clamp(1.2rem,1.8vw,1.5rem);font-weight:700;font-stretch:88%;color:var(--gold);margin-top:18px}
 .facts{margin:0;display:grid}
@@ -616,16 +616,10 @@ footer{border-top:1px solid var(--line);padding:40px 0 calc(30px + env(safe-area
     <div class="reveal">
       <h2>The Horizon Padel Charity Tournament, by Styx Nutrition</h2>
       <p class="when">Saturday 19 December 2026 · Viva Padel, Karachi</p>
-      <p class="lead" style="margin-top:16px">Photos are on our Instagram, and that's where we'll post the next date.</p>
+      <p class="lead" style="margin-top:16px">16 teams played, and the money raised goes into teaching during the midterm break. Photos are on our Instagram.</p>
       <div class="cta" style="margin-top:24px"><a class="btn ghost" href="https://www.instagram.com/thehorizoninitiative/" target="_blank" rel="noopener">See it on Instagram</a></div>
     </div>
-    <dl class="facts reveal">
-      <div><dt>Teams</dt><dd>16 teams, 32 players aged 16 to 18</dd></div>
-      <div><dt>Entry</dt><dd><span class="num">PKR 6,000</span> per team</dd></div>
-      <div><dt>Prizes</dt><dd><span class="num">PKR 25,000</span> to the winners, <span class="num">PKR 10,000</span> to runners-up</dd></div>
-      <div><dt>Sponsors</dt><dd>flö by Styx Nutrition, Nizam, AJCL and Indigo Rent a Car</dd></div>
-      <div><dt>Money raised</dt><dd>Goes into teaching during the midterm break</dd></div>
-    </dl>
+    <!-- winners photos go here once they are back -->
   </div></section>
 
   <!-- ways to help -->
@@ -686,9 +680,9 @@ footer{border-top:1px solid var(--line);padding:40px 0 calc(30px + env(safe-area
     <ol class="tl" id="tl">
       <li class="fill" id="tlFill" aria-hidden="true"></li><li class="head" id="tlHead" aria-hidden="true"></li>
       <li class="step"><span class="dot" aria-hidden="true"></span><p class="wh"><b>1 Oct 2026</b><span>With the KGS Helpers Society</span></p><div><h2>Charity bake sale</h2><p class="d">Our first fundraiser: brownies, with the KGS Helpers Society.</p></div></li>
-      <li class="step"><span class="dot" aria-hidden="true"></span><p class="wh"><b>Oct–Nov 2026</b><span>Viva Padel, Karachi</span></p><div><h2>Padel Charity Tournament #1</h2><p class="d">Eight teams of two, PKR 6,000 entry per team. Two groups of four, the top two went through, then semi-finals and a final. The winners took home PKR 10,000.</p><div class="chips"><span>8 teams</span><span>Sponsor: UBL</span><span>Sponsor: Indigo Real Estate</span></div></div></li>
+      <li class="step"><span class="dot" aria-hidden="true"></span><p class="wh"><b>Oct–Nov 2026</b><span>Viva Padel, Karachi</span></p><div><h2>Padel Charity Tournament #1</h2><p class="d">8 teams played. The money paid for the gift packs every Garage School student took home after our lesson.</p><div class="chips"><span>Sponsor: UBL</span><span>Sponsor: Indigo Real Estate</span></div></div></li>
       <li class="step"><span class="dot" aria-hidden="true"></span><p class="wh"><b>Nov 2026</b><span>Garage School</span></p><div><h2>Our first classroom</h2><p class="d">We taught a full classroom, in Urdu, how banking, loans, investing and inflation work. Every student went home with a gift pack, paid for by round one.</p><div class="chips"><span>Banking</span><span>Loans</span><span>Investing</span><span>Inflation</span></div></div></li>
-      <li class="step"><span class="dot" aria-hidden="true"></span><p class="wh"><b>Sat 19 Dec 2026</b><span>Viva Padel, Karachi</span></p><div><h2>Padel Charity Tournament #2, by Styx Nutrition</h2><p class="d">16 teams and 32 players aged 16 to 18, with PKR 35,000 in prizes. The money raised goes into teaching during the midterm break.</p><div class="chips"><span>16 teams</span><span>Title sponsor: flö</span><span>Platinum: Nizam</span><span>Silver: AJCL</span><span>Silver: Indigo Rent a Car</span></div></div></li>
+      <li class="step"><span class="dot" aria-hidden="true"></span><p class="wh"><b>Sat 19 Dec 2026</b><span>Viva Padel, Karachi</span></p><div><h2>Padel Charity Tournament #2, by Styx Nutrition</h2><p class="d">16 teams played. The money raised goes into teaching during the midterm break.</p><div class="chips"><span>Title sponsor: flö</span><span>Platinum: Nizam</span><span>Silver: AJCL</span><span>Silver: Indigo Rent a Car</span></div></div></li>
     </ol>
   </div>
 </section>
